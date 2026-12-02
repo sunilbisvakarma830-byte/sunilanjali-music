@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>sunilanjali Music Player</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#e8e8e8;display:flex;justify-content:center;min-height:100vh}
+.phone{width:390px;max-width:100%;background:#fff;min-height:100vh;border:2px solid #111;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+header{padding:14px 14px 6px;font-weight:900;font-size:22px}
+.top-box{margin:6px 12px;border:2px solid #111;border-radius:18px;padding:12px;font-size:16px;line-height:1.5;background:#fff8e1}
+.top-box b{color:#d81b60}
+button{border:2px solid #111;border-radius:12px;padding:10px 12px;font-weight:700;background:#fff;cursor:pointer}
+button.primary{background:#111;color:#fff;width:100%;margin-top:8px;padding:13px;font-size:16px}
+button.small{font-size:13px}
+input[type=file]{display:none}
+label.file{display:block;text-align:center;border:2px dashed #111;border-radius:12px;padding:12px;font-weight:700;background:#fff;cursor:pointer}
+video{width:100%;border-radius:12px;margin-top:8px;display:none;background:#000}
+.list-box{margin:0 12px;border:2px solid #111;border-radius:18px;padding:10px;max-height:230px;overflow-y:auto;background:#fff}
+.list-box h3{margin:0 0 8px;font-size:15px}
+.song{display:flex;align-items:center;gap:6px;border-bottom:1px solid #ddd;padding:8px 0}
+.song.active{background:#fff3cd;border-radius:8px;padding:8px}
+.song-name{flex:1;font-size:14px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:2px solid #111;border-radius:50%;background:#fff;font-size:16px;flex-shrink:0}
+.player-area{margin:12px;border:2px solid #111;border-radius:18px;overflow:hidden;position:relative;background:#222;color:#fff}
+.player-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.55;background-image:url('photo.jpeg')}
+.player-content{position:relative;padding:14px;background:linear-gradient(to top,rgba(0,0,0,.7),rgba(0,0,0,.1))}
+.player-top{display:flex;gap:8px}
+.player-top button{background:#fff;color:#111}
+.now{margin:14px 0 6px;text-align:center;font-weight:800;text-shadow:0 1px 3px #000;min-height:20px}
+.controls{display:flex;align-items:center;justify-content:space-around;padding:10px 0}
+.ctrl{width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:#fff;color:#000;font-size:22px;display:flex;align-items:center;justify-content:center}
+.ctrl.play{width:72px;height:72px;font-size:30px;background:#ffeb3b}
+progress{width:100%;height:6px}
+.time{display:flex;justify-content:space-between;font-size:12px}
+.note{padding:0 12px 12px;font-size:12px;color:#666;text-align:center}
+#backBtn{display:none}
+body.max-open{background:#111}
+.player-area.fullscreen{position:fixed !important;top:0 !important;bottom:0 !important;left:50% !important;transform:translateX(-50%) !important;width:390px !important;max-width:100% !important;height:100vh !important;height:100dvh !important;margin:0 !important;border:none !important;border-radius:0 !important;z-index:9999}
+.player-area.fullscreen .player-bg{opacity:1}
+.player-area.fullscreen .player-content{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:18px 14px 30px;background:linear-gradient(to top,rgba(0,0,0,.75),rgba(0,0,0,.05) 55%,rgba(0,0,0,.35))}
+.player-area.fullscreen .now{font-size:22px;margin-top:40px}
+.player-area.fullscreen .ctrl{width:64px;height:64px;font-size:26px}
+.player-area.fullscreen .ctrl.play{width:92px;height:92px;font-size:38px}
+.player-area.fullscreen #backBtn{display:flex}
+.player-area.fullscreen #maxBtn{display:none}
+.save-badge{background:#4caf50;color:#fff;font-size:11px;padding:3px 8px;border-radius:20px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+<header>Sunilanjali music player <span class="save-badge">● Respectful users your welcome from sunilanjali</span></header>
+<div class="top-box">
+<b>Screen record to your favourite music on YouTube and here convert it into music mp3</b><br><br>
+<label class="file" for="videoInput">📹 1. Screen Record Video Chuno</label>
+<input type="file" id="videoInput" accept="video/*">
+<video id="videoPreview" controls playsinline></video>
+<button class="primary" id="convertBtn">⚡ 2. Here Convert To MP3</button>
+<div style="margin-top:8px;text-align:center">ya seedha gaana add karo 👇</div>
+<label class="file" for="audioInput" style="margin-top:6px">🎵 Music File Add Karo (MP3)</label>
+<input type="file" id="audioInput" accept="audio/*">
+<p id="status" style="text-align:center;font-weight:700;color:#d81b60"></p>
+</div>
+<div class="list-box">
+<h3>Here, save converted music. ⬆️⬇️</h3>
+<div id="songList"><p style="color:#888;text-align:center">Gaane load ho rahe hai...</p></div>
+</div>
+<div class="player-area" id="playerArea">
+<div class="player-bg" id="playerBg"></div>
+<div class="player-content">
+<div class="player-top">
+<button id="backBtn" style="width:44px;justify-content:center">←</button>
+<button id="maxBtn">⛶ Maximize</button>
+<label for="bgInput" style="border:2px solid #111;border-radius:12px;padding:10px 12px;font-weight:700;background:#fff;color:#111;cursor:pointer">🖼️ background photo</label>
+<input type="file" id="bgInput" accept="image/*">
+<button id="clearBg" class="small">✕ remove photo</button>
+</div>
+<div>
+<div class="now" id="nowPlaying">Koi gaana select karo</div>
+<progress id="progress" value="0" max="100"></progress>
+<div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+<div class="controls">
+<button class="ctrl" id="prevBtn">◀</button>
+<button class="ctrl play" id="playBtn">▶</button>
+<button class="ctrl" id="nextBtn">▶</button>
+</div>
+</div>
+<audio id="audio" preload="metadata"></audio>
+</div>
+</div>
+<p class="note">✅ Photo = photo.jpeg | Gaana = YouTube Link se chalega</p>
+</div>
+<script>
+const DEFAULT_SONGS = [
+  { name: "Dard Dilo Ka - Lofi Slow Reverb ❤️", file: "https://youtu.be/xaAnFZWuuUU?si=junyQICwmOyJ8A0E", isLink: true },
+];
+let db;
+function openDB(){
+ return new Promise((res)=>{
+  const req=indexedDB.open('AnjaliMusicDB',1);
+  req.onupgradeneeded=e=>{ db=e.target.result; if(!db.objectStoreNames.contains('songs')) db.createObjectStore('songs',{keyPath:'id',autoIncrement:true}); if(!db.objectStoreNames.contains('settings')) db.createObjectStore('settings',{keyPath:'key'}); };
+  req.onsuccess=e=>{ db=e.target.result; res(); };
+  req.onerror=()=>res();
+ });
+}
+function dbAdd(store, val){ return new Promise((res)=>{ if(!db) return res(); const tx=db.transaction(store,'readwrite'); tx.objectStore(store).add(val); tx.oncomplete=()=>res(); tx.onerror=()=>res(); }); }
+function dbGetAll(store){ return new Promise((res)=>{ if(!db) return res([]); const tx=db.transaction(store,'readonly'); const r=tx.objectStore(store).getAll(); r.onsuccess=()=>res(r.result); r.onerror=()=>res([]); }); }
+function dbPut(store,val){ return new Promise((res)=>{ if(!db) return res(); const tx=db.transaction(store,'readwrite'); tx.objectStore(store).put(val); tx.oncomplete=()=>res(); }); }
+function dbDelete(store,key){ return new Promise((res)=>{ if(!db) return res(); const tx=db.transaction(store,'readwrite'); tx.objectStore(store).delete(key); tx.oncomplete=()=>res(); }); }
+function dbGet(store,key){ return new Promise((res)=>{ if(!db) return res(null); const tx=db.transaction(store,'readonly'); const r=tx.objectStore(store).get(key); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); }); }
+let songs=[]; let current=-1;
+const audio=document.getElementById('audio');
+const listEl=document.getElementById('songList');
+const statusEl=document.getElementById('status');
+const videoInput=document.getElementById('videoInput');
+const videoPreview=document.getElementById('videoPreview');
+let videoFile=null;
+async function loadAll(){
+  await openDB();
+  try{ const oldSaved = await dbGetAll('songs'); for(let old of oldSaved){ await dbDelete('songs', old.id); } }catch(e){}
+  for(let s of DEFAULT_SONGS){ if(s.isLink){ songs.push({id:'link-'+s.file, name:s.name, url:s.file, isLink:true, isDefault:true}); } }
+  render();
+  if(songs.length) statusEl.textContent = songs.length + ' gaana mile! ❤️';
+  const bg=await dbGet('settings','bgPhoto');
+  if(bg && bg.blob){ document.getElementById('playerBg').style.backgroundImage=`url(${URL.createObjectURL(bg.blob)})`; }
+}
+loadAll();
+videoInput.onchange=e=>{ videoFile=e.target.files[0]; if(videoFile){ videoPreview.src=URL.createObjectURL(videoFile); videoPreview.style.display='block'; statusEl.textContent='Video aa gaya! Ab Convert dabao.'; } };
+document.getElementById('audioInput').onchange=async e=>{ const f=e.target.files[0]; if(f){ await addSong(f.name.replace(/\.[^/.]+$/,''), f); } };
+async function addSong(name, blobFile){
+  const id=Date.now(); const url=URL.createObjectURL(blobFile);
+  songs.push({id,name,url,blob:blobFile});
+  await dbAdd('songs',{id,name,blob:blobFile});
+  render(); if(current===-1) playSong(0);
+  statusEl.textContent='✅ Permanent Save ho gaya: '+name;
+}
+function render(){
+ if(!songs.length){ listEl.innerHTML='<p style="color:#888;text-align:center">Abhi koi gaana nahi hai.</p>'; return; }
+ listEl.innerHTML='';
+ songs.forEach((s,i)=>{
+  const div=document.createElement('div'); div.className='song'+(i===current?' active':'');
+  div.innerHTML=`<span style="font-weight:800">${i+1}.</span><div class="song-name">${s.name}</div>
+  <button class="icon" onclick="playSong(${i})">▶</button>
+  <button class="icon" onclick="editName(${i})">✏️</button>
+  <button class="icon" onclick="downloadSong(${i})">⬇️</button>
+  <button class="icon" onclick="deleteSong(${i})">🗑️</button>`;
+  listEl.appendChild(div);
+ });
+}
+window.playSong=i=>{ current=i; if(songs[i].isLink){ document.getElementById('nowPlaying').textContent='▶ '+songs[i].name; window.open(songs[i].url,'_blank'); render(); return; } audio.src=songs[i].url; audio.play(); document.getElementById('playBtn').textContent='⏸'; document.getElementById('nowPlaying').textContent='▶ '+songs[i].name; render(); };
+window.editName=async i=>{ const n=prompt('Naya naam likho:',songs[i].name); if(n){ songs[i].name=n; if(!songs[i].isDefault) await dbPut('songs',{id:songs[i].id,name:n,blob:songs[i].blob}); render(); document.getElementById('nowPlaying').textContent='▶ '+n; } };
+window.deleteSong=async i=>{ if(confirm('Delete karna hai?')){ if(!songs[i].isDefault) await dbDelete('songs',songs[i].id); songs.splice(i,1); if(current===i){ audio.pause(); current=-1; } render(); } };
+window.downloadSong=i=>{ if(songs[i].isLink){ window.open(songs[i].url,'_blank'); return; } const a=document.createElement('a'); a.href=songs[i].url; a.download=songs[i].name+'.mp3'; a.click(); };
+document.getElementById('playBtn').onclick=()=>{ if(current===-1 && songs.length) return playSong(0); if(audio.paused){ audio.play(); document.getElementById('playBtn').textContent='⏸'; } else { audio.pause(); document.getElementById('playBtn').textContent='▶'; } };
+document.getElementById('prevBtn').onclick=()=>{ if(!songs.length) return; playSong((current-1+songs.length)%songs.length); };
+document.getElementById('nextBtn').onclick=()=>{ if(!songs.length) return; playSong((current+1)%songs.length); };
+audio.onended=()=>{ if(songs.length) playSong((current+1)%songs.length); };
+audio.ontimeupdate=()=>{ if(audio.duration){ document.getElementById('progress').value=(audio.currentTime/audio.duration)*100; document.getElementById('cur').textContent=fmt(audio.currentTime); document.getElementById('dur').textContent=fmt(audio.duration); } };
+function fmt(s){ s=Math.floor(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+document.getElementById('bgInput').onchange=async e=>{ const f=e.target.files[0]; if(f){ const url=URL.createObjectURL(f); document.getElementById('playerBg').style.backgroundImage=`url(${url})`; await dbPut('settings',{key:'bgPhoto',blob:f}); statusEl.textContent='✅ Photo bhi Permanent Save ho gayi!'; } };
+document.getElementById('clearBg').onclick=async()=>{ document.getElementById('playerBg').style.backgroundImage=`url('photo.jpeg')`; await dbDelete('settings','bgPhoto'); };
+const playerArea=document.getElementById('playerArea');
+function openMax(){ playerArea.classList.add('fullscreen'); document.body.classList.add('max-open'); }
+function closeMax(){ playerArea.classList.remove('fullscreen'); document.body.classList.remove('max-open'); }
+document.getElementById('maxBtn').onclick=openMax;
+document.getElementById('backBtn').onclick=closeMax;
+document.getElementById('convertBtn').onclick=async()=>{
+ if(!videoFile){ statusEl.textContent='Pehle Video Chuno!'; return; }
+ statusEl.textContent='Convert ho raha hai... thoda ruko...';
+ try{
+  const buf=await videoFile.arrayBuffer();
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const audioBuf=await ctx.decodeAudioData(buf);
+  const wav=encodeWAV(audioBuf);
+  const blob=new Blob([wav],{type:'audio/wav'});
+  const name=videoFile.name.replace(/\.[^/.]+$/,'')+' - Converted';
+  await addSong(name, blob);
+ }catch(err){ statusEl.textContent='Ye video convert nahi hua. Seedha Music File Add Karo wala use karo.'; }
+};
+function encodeWAV(audioBuffer){
+ const numChannels=audioBuffer.numberOfChannels, sampleRate=audioBuffer.sampleRate, format=1, bitDepth=16;
+ const bytesPerSample=bitDepth/8, blockAlign=numChannels*bytesPerSample;
+ const dataLength=audioBuffer.length*blockAlign;
+ const buffer=new ArrayBuffer(44+dataLength); const view=new DataView(buffer);
+ function writeString(o,s){ for(let i=0;i<s.length;i++) view.setUint8(o+i,s.charCodeAt(i)); }
+ writeString(0,'RIFF'); view.setUint32(4,36+dataLength,true); writeString(8,'WAVE'); writeString(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,format,true); view.setUint16(22,numChannels,true); view.setUint32(24,sampleRate,true); view.setUint32(28,sampleRate*blockAlign,true); view.setUint16(32,blockAlign,true); view.setUint16(34,bitDepth,true); writeString(36,'data'); view.setUint32(40,dataLength,true);
+ let offset=44;
+ for(let i=0;i<audioBuffer.length;i++){ for(let ch=0;ch<numChannels;ch++){ let sample=audioBuffer.getChannelData(ch)[i]; sample=Math.max(-1,Math.min(1,sample)); view.setInt16(offset, sample<0?sample*0x8000:sample*0x7FFF, true); offset+=2; } }
+ return buffer;
+}
+</script>
+</body>
+</html>
